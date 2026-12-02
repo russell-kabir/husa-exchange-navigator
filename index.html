@@ -84,6 +84,7 @@ details.u>summary:hover{background:var(--card)}
 .tl i{background:var(--line);border-radius:2px}
 .tl i.t1{background:var(--blue)}.tl i.t2{background:var(--red)}.tl i.tx{background:repeating-linear-gradient(-45deg,var(--blue) 0 3px,var(--red) 3px 6px)}
 .dia{color:var(--green);font-weight:800;margin-left:6px}
+.net{font-size:12px;font-weight:700;color:#fff;background:var(--blue);border-radius:4px;padding:1px 6px;margin-left:6px;white-space:nowrap}.net.inei{background:var(--red)}
 .edu{font-size:12px;color:var(--green);border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:6px;white-space:nowrap}
 .body{padding:4px 4px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 28px;font-size:15px}
 .body dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px}
@@ -131,6 +132,7 @@ a{color:var(--blue);overflow-wrap:anywhere}
       <option value="ug">Undergrads / 学部生</option>
     </select>
     <label class="chk"><input type="checkbox" id="conf"> <span class="en">Confirmed places only</span><span class="ja tr">募集人数確定のみ</span></label>
+    <label class="chk"><input type="checkbox" id="net"> <span class="en">INU / INEI network partners</span><span class="ja tr">INU・INEI加盟校</span></label>
     <label class="chk"><input type="checkbox" id="ai"> <span class="en">◆ funding possible</span><span class="ja tr">◆補助あり</span></label>
   </div>
   <div class="row" style="justify-content:space-between">
@@ -250,7 +252,8 @@ const B=(en,ja,tag="span")=>`<${tag} class="en">${en}</${tag}><${tag} class="ja 
 const span=(s,e)=>{const o=[];let m=s;for(let k=0;k<13;k++){o.push(m);if(m===e)break;m=m%12+1}return o};
 const EL={all:["Undergrad & grad","学部生・大学院生"],ug:["Undergrads only","学部生のみ"],sci:["Science/eng. undergrads","理系学部"],tbc:["To be confirmed","確認中"]};
 const elC={all:"p-all",ug:"p-ug",sci:"p-ug",tbc:"p-tbc"};
-const st={q:"",lv:"all",conf:false,ai:false,mo:0};
+const st={q:"",lv:"all",conf:false,ai:false,net:false,mo:0};
+const NET={"Malmö University":"inu","Osnabrück University":"inu","European University Viadrina":"inu","Rovira i Virgili University":"inu","Parahyangan Catholic University":"inu","Beijing Normal University":"inei"};
 const $=id=>document.getElementById(id);
 
 function termTxt(u){
@@ -269,6 +272,7 @@ function match(u){
   if(st.lv==="ug"&&u.el==="tbc")return false;
   if(st.conf&&u.seats==null)return false;
   if(st.ai&&!u.f.includes("d"))return false;
+  if(st.net&&!NET[u.uE])return false;
   if(st.mo&&!u.terms.some(t=>t[0]===st.mo))return false;
   return true;
 }
@@ -277,6 +281,8 @@ function card(u){
   const notes=[];
   if(u.f.includes("d"))notes.push(B("◆ Part of the Japan–Europe AI maritime program: scholarship (if criteria met) and partial or full airfare support may be available.","◆「日・欧州の海洋経済安全保障と持続可能性を支えるAI次世代人材育成プログラム」対象。奨学金（一定水準を満たす場合）・航空運賃の一部又は全額の支援あり。","p"));
   if(u.f.includes("d"))notes.push(`<p><a href="https://iuep.hiroshima-u.ac.jp/?p=513">${B("About the ◆ program (IUEP)","◆プログラムについて（IUEP）")}</a></p>`);
+  if(NET[u.uE]==="inu")notes.push(B("INU partner: a member of the International Network of Universities with Hiroshima University. INU students can also join the INU Student Seminar for Global Citizenship and Peace, held at HU each August.","INU加盟校：広島大学とともに国際大学ネットワーク（INU）に加盟。毎年8月に広島大学で開かれるINU学生セミナー（地球市民・平和）にも参加できます。","p"),`<p><a href="https://www.inunis.net/member-universities-2/">${B("INU member universities","INU加盟大学一覧")}</a></p>`);
+  if(NET[u.uE]==="inei")notes.push(B("INEI partner: its education faculty belongs to the International Network of Educational Institutes with HU's School of Education — a strong fit for education students.","INEI加盟校：教育学部が広島大学教育学部とともに国際教育研究機関ネットワーク（INEI）に加盟。教育系の学生に特におすすめです。","p"),`<p><a href="https://inei.bnu.edu.cn/Home/42abc17b1d3049de9f879d6ebc1c4760.htm">${B("INEI members","INEI加盟機関一覧")}</a></p>`);
   if(u.el==="all")notes.push(B("Grad students going for research must confirm with HUSA before applying (guidelines §12).","研究目的の大学院留学は応募前に確認が必要（募集要項12）。","p"));
   if(u.el==="tbc")notes.push(B("Eligibility and places are still being confirmed by HUSA. Check back before applying.","対象学生・募集人数はHUSAで確認中です。応募前に最新情報を確認してください。","p"));
   if(u.el!=="tbc"&&u.seats==null)notes.push(B("Number of places is still being confirmed.","募集人数は確認中・未定です。","p"));
@@ -284,7 +290,7 @@ function card(u){
   if(u.f.includes("b"))notes.push(B("The country cell is blank in the source PDF; listed here under India.","元のPDFでは国欄が空欄のため、ここではインドに分類しています。","p"));
   if(!u.terms.length)notes.push(B("No semester dates in the source list.","元の一覧に学期の記載なし。","p"));
   return `<details class="u" data-id="${u.id}"><summary>
-    <span class="nm">${B(u.uE,u.uJ)}${u.f.includes("d")?'<span class="dia" title="◆ funding possible">◆</span>':""}${u.f.includes("e")?`<span class="edu">${B("Education","教育系")}</span>`:""}</span>
+    <span class="nm">${B(u.uE,u.uJ)}${u.f.includes("d")?'<span class="dia" title="◆ funding possible">◆</span>':""}${NET[u.uE]?`<span class="net ${NET[u.uE]}" title="${NET[u.uE]==="inu"?"International Network of Universities":"International Network of Educational Institutes"}">${NET[u.uE].toUpperCase()}</span>`:""}${u.f.includes("e")?`<span class="edu">${B("Education","教育系")}</span>`:""}</span>
     <span class="pill ${elC[u.el]}">${B(...EL[u.el])}</span>${seat}${tl(u)}</summary>
     <div class="body"><dl>
       <dt>${B("Country","国・地域")}</dt><dd>${B(u.cE,u.cJ)}</dd>
@@ -328,6 +334,7 @@ $("q").addEventListener("input",e=>{st.q=e.target.value.trim();render()});
 $("lv").addEventListener("change",e=>{st.lv=e.target.value;render()});
 $("conf").addEventListener("change",e=>{st.conf=e.target.checked;render()});
 $("ai").addEventListener("change",e=>{st.ai=e.target.checked;render()});
+$("net").addEventListener("change",e=>{st.net=e.target.checked;render()});
 $("openall").addEventListener("click",()=>{document.querySelectorAll("#list details").forEach(d=>d.open=true)});
 $("closeall").addEventListener("click",()=>{document.querySelectorAll("#list details.u").forEach(d=>d.open=false)});
 $("reset").addEventListener("click",()=>{Object.assign(st,{q:"",lv:"all",conf:false,ai:false,mo:0});$("q").value="";$("lv").value="all";$("conf").checked=false;$("ai").checked=false;render()});
