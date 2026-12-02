@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUSA Exchange Navigator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday-practical: a guide students and advisers use together
+   IDEA an airmail envelope / departure board: red-blue airmail stripes, stamped seat counts
+   PICTURE "when would you leave?" month strip (Apr→Mar, the Japanese school year), clickable to filter
+   COLOUR white paper, ink, airmail blue #1f4fd1, airmail red #d7263d, stamp green for funding
+   TYPE Figtree 800 + Zen Kaku Gothic New for Japanese
+   LAYOUT title + key figures over full-width month strip; filters; region accordions; notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1220);--ink:light-dark(#15171c,#eef0f7);--mut:light-dark(#5b6170,#a3a9bb);--line:light-dark(#e3e5ec,#262b40);--card:light-dark(#f6f7fb,#161a2c);--blue:light-dark(#1f4fd1,#7d9bff);--red:light-dark(#d7263d,#ff6b7c);--green:light-dark(#1d8a4e,#5fd394);--tb:light-dark(#9aa0ae,#5d6479)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.air{height:10px;background:repeating-linear-gradient(-45deg,var(--red) 0 18px,var(--bg) 18px 26px,var(--blue) 26px 44px,var(--bg) 44px 52px)}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:800;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--mut);margin:0;max-width:68ch}
+.ja{font-family:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif}
+body.l-en .ja,body.l-ja .en{display:none}
+body.l-both .ja.tr{display:block;font-size:.86em;color:var(--mut);font-weight:400}
+body.l-both span.ja.tr{display:inline;margin-left:.45em}
+.top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px 40px;align-items:end}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.fg{border-top:3px solid var(--blue);padding-top:6px}
+.fg:nth-child(2){border-color:var(--red)}
+.fg:nth-child(3){border-color:var(--ink)}
+.fg b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.fg span{font-size:13px;color:var(--mut)}
+.lang{display:flex;gap:4px;margin:0 0 14px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:none;color:var(--ink);font:600 14px Figtree,"Zen Kaku Gothic New",sans-serif;padding:0 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.strip{margin-top:28px}
+.strip h3{font-size:17px;margin:0 0 10px}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:190px}
+.mo{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%;border:0;background:none;padding:0;cursor:pointer;color:var(--ink);font:inherit}
+.mo .bar{background:var(--blue);border-radius:4px 4px 0 0;min-height:3px;transition:height .35s}
+.mo .n{font-size:14px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.mo .m{font-size:13px;text-align:center;border-top:2px solid var(--ink);padding-top:4px;margin-top:2px;white-space:nowrap}
+.mo[aria-pressed=true] .bar{background:var(--ink)}
+.mo[aria-pressed=true] .m{font-weight:800}
+.yr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;font-size:13px;color:var(--mut);margin-top:4px}
+.yr span:first-child{grid-column:1/10}.yr span:last-child{grid-column:10/13;border-left:2px dashed var(--line);padding-left:6px}
+.ctl{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-block:1px solid var(--line);padding-block:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row input[type=search]{font:16px Figtree,"Zen Kaku Gothic New",sans-serif;padding:0 14px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);flex:1 1 220px}
+select{font:15px Figtree,"Zen Kaku Gothic New",sans-serif;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:15px;min-height:44px;white-space:nowrap}
+.chk input{width:18px;height:18px;accent-color:var(--blue)}
+.lnk{border:0;background:none;color:var(--blue);font:600 15px Figtree,sans-serif;cursor:pointer;min-height:44px;padding:0 6px}
+.count{font-size:14px;color:var(--mut);margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin:18px 0 0}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+details.rg{border-top:2px solid var(--ink);margin-top:18px}
+details.rg>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:12px;padding:14px 0;flex-wrap:wrap}
+details.rg>summary::-webkit-details-marker,details.u>summary::-webkit-details-marker{display:none}
+details.rg>summary h2{margin:0}
+.arw{display:inline-block;width:12px;transition:transform .2s;color:var(--blue);font-weight:800}
+details[open]>summary .arw{transform:rotate(90deg)}
+.tag{font-size:13px;color:var(--mut)}
+.ct{display:grid;grid-template-columns:11em minmax(0,1fr);gap:0 20px;border-top:1px solid var(--line);padding:10px 0}
+.ct>h4{margin:10px 0 0;font-size:15px}
+details.u{border-bottom:1px solid var(--line)}
+details.u:last-child{border-bottom:0}
+details.u>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto 3em minmax(0,14em);gap:12px;align-items:center;padding:10px 4px;min-height:52px}
+details.u>summary:hover{background:var(--card)}
+.nm{font-weight:600}
+.pill{font-size:13px;padding:2px 9px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap;justify-self:start}
+.p-all{color:var(--blue)}.p-ug{color:var(--red)}.p-tbc{color:var(--tb)}
+.seat{font-weight:800;font-size:18px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.seat.tbd{font-size:13px;font-weight:600;color:var(--tb)}
+.tl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;height:14px}
+.tl i{background:var(--line);border-radius:2px}
+.tl i.t1{background:var(--blue)}.tl i.t2{background:var(--red)}.tl i.tx{background:repeating-linear-gradient(-45deg,var(--blue) 0 3px,var(--red) 3px 6px)}
+.dia{color:var(--green);font-weight:800;margin-left:6px}
+.edu{font-size:12px;color:var(--green);border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:6px;white-space:nowrap}
+.body{padding:4px 4px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 28px;font-size:15px}
+.body dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px}
+.body dt{color:var(--mut);white-space:nowrap}
+.body dd{margin:0}
+.note{background:var(--card);border-radius:8px;padding:10px 12px;font-size:14px}
+.note p{margin:0 0 6px}.note p:last-child{margin:0}
+.empty{padding:40px 0;color:var(--mut);text-align:center}
+.notes{background:var(--card);margin-top:40px}
+.notes ol{padding-left:1.2em;max-width:80ch}
+.notes li{margin-bottom:10px}
+a{color:var(--blue);overflow-wrap:anywhere}
+.foot{font-size:13px;color:var(--mut)}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.ct{grid-template-columns:minmax(0,1fr)}details.u>summary{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n s" "p p" "t t";gap:6px 10px}.nm{grid-area:n}.seat{grid-area:s}.pill{grid-area:p}.tl{grid-area:t}.body{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.m .ja{display:none!important}.months{height:150px;gap:3px}.mo .n{font-size:12px}.mo .m{font-size:11px}.yr{gap:3px}.lang{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.mo .bar,.arw{transition:none}}
+</style>
+</head>
+<body class="l-both">
+<div class="air"></div>
+<header class="band"><div class="wrap">
+  <div class="lang"><div class="seg" role="group" aria-label="Language">
+    <button id="lg-both" data-l="both" aria-pressed="true">EN + 日本語</button><button id="lg-en" data-l="en" aria-pressed="false">English</button><button id="lg-ja" data-l="ja" aria-pressed="false">日本語</button>
+  </div></div>
+  <div class="top">
+    <div>
+      <h1><span class="en">Where can you go on HUSA exchange?</span><span class="ja tr">HUSA交換留学：派遣可能大学ナビ</span></h1>
+      <p class="sub"><span class="en">Every partner university on the HUSA list (Attachment 1-2, updated 5 Nov), sorted by region, with who can apply, how many places, and when each semester runs. Tap any university to open its details.</span><span class="ja tr">別紙1-2「派遣可能大学一覧（11/5更新）」の全協定校を地域別に整理しました。対象学生・募集人数・学期を確認でき、大学名をタップすると詳細が開きます。</span></p>
+    </div>
+    <div class="figs" id="figs"></div>
+  </div>
+  <div class="strip">
+    <h3><span class="en">When would you leave? Semesters starting each month</span><span class="ja tr">いつ出発する？ 月別の学期開始数</span></h3>
+    <div class="months" id="months"></div>
+    <div class="yr"><span><span class="en">Japanese school year · tap a month to filter</span><span class="ja tr">日本の年度順（4月→3月）・月をタップで絞り込み</span></span><span><span class="en">next year</span><span class="ja tr">翌年</span></span></div>
+  </div>
+</div></header>
+
+<div class="ctl band" style="padding-block:12px"><div class="wrap">
+  <div class="row">
+    <input type="search" id="q" placeholder="Search university, country… / 大学名・国で検索" aria-label="Search">
+    <select id="lv" aria-label="Eligibility">
+      <option value="all">All students / 全学生</option>
+      <option value="grad">Grad students eligible / 大学院生可</option>
+      <option value="ug">Undergrads / 学部生</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="conf"> <span class="en">Confirmed places only</span><span class="ja tr">募集人数確定のみ</span></label>
+    <label class="chk"><input type="checkbox" id="ai"> <span class="en">◆ funding possible</span><span class="ja tr">◆補助あり</span></label>
+  </div>
+  <div class="row" style="justify-content:space-between">
+    <div class="count" id="count"></div>
+    <div><button class="lnk" id="openall">Expand all / すべて開く</button><button class="lnk" id="closeall">Collapse / 閉じる</button><button class="lnk" id="reset">Reset / リセット</button></div>
+  </div>
+</div></div>
+
+<main class="band" style="padding-top:8px"><div class="wrap">
+  <div class="legend">
+    <span><i style="background:var(--blue)"></i><span class="en">1st semester</span><span class="ja tr">第1学期</span></span>
+    <span><i style="background:var(--red)"></i><span class="en">2nd semester</span><span class="ja tr">第2学期</span></span>
+    <span><i style="background:repeating-linear-gradient(-45deg,var(--blue) 0 3px,var(--red) 3px 6px)"></i><span class="en">overlap</span><span class="ja tr">重複</span></span>
+    <span><span class="en">Bars run Apr → Mar</span><span class="ja tr">バーは4月→3月</span></span>
+  </div>
+  <div id="list"></div>
+</div></main>
+
+<section class="band notes"><div class="wrap">
+  <h2><span class="en">Before you apply</span><span class="ja tr">応募前の確認事項</span></h2>
+  <ol>
+    <li><span class="en">Language and GPA requirements are not on this list. Check each partner's call for applications under HUSA website › Partner universities › Exchange information.</span><span class="ja tr">語学力・GPAの条件は、HUSAホームページ＞協定大学の紹介＞交換留学情報で、協定校の募集要項等を各自で確認してください。</span></li>
+    <li><span class="en">"Undergrad & grad" means both can be sent. Graduate students whose purpose is research must confirm before applying (application guidelines, §12 "Other").</span><span class="ja tr">「対象学生」が○の協定校は学部生・大学院生の派遣が可能です。ただし「研究」目的の大学院留学希望者は応募前の確認が必要です（募集要項「12. その他」参照）。</span></li>
+    <li><span class="en">Language requirements vary with course level and field. Graduate students, or anyone with a set field, should check the partner's website before applying.</span><span class="ja tr">語学条件は授業のレベルや専攻分野によって異なります。大学院レベルの学生や専攻分野が決まっている学生は、協定大学のホームページ等で確認してから応募してください。</span></li>
+    <li><span class="en">At Chinese-speaking universities, students at roughly Chugoku-go Kentei Pre-4 or HSK 2 level take a language-training course.</span><span class="ja tr">中国語圏の大学では、概ね中国語検定準4級またはHSK2級の学生は語学研修コースを履修します。</span></li>
+    <li><span class="en">Some partners have not yet published their latest factsheet, so places and language requirements may change. HUSA updates the list as new calls come in.</span><span class="ja tr">最新のFactsheetを未公開の協定校もあり、募集人数や語学要件は変更になる可能性があります。公開され次第、随時更新されます。</span></li>
+    <li><span class="dia" style="margin:0">◆</span> <span class="en">Universities in the "AI Next-Generation Talent Program for Japan–Europe Maritime Economic Security and Sustainability". Scholarship (if criteria are met) and partial or full airfare support are available.</span><span class="ja tr">「日・欧州の海洋経済安全保障と持続可能性を支えるAI次世代人材育成プログラム」の対象大学。奨学金（一定の水準を満たす場合）および航空運賃の一部または全額の支援があります。</span> <a href="https://iuep.hiroshima-u.ac.jp/?p=513"><span class="en">Program page</span><span class="ja tr">プログラムページ</span></a></li>
+    <li><span class="en">Application deadlines are in the main call for applications (募集要項), not in this list.</span><span class="ja tr">応募締切は本一覧ではなく募集要項本体に記載されています。</span></li>
+  </ol>
+  <p><span class="en">Latest factsheets:</span><span class="ja tr">最新の交換留学情報：</span> <a href="https://www.hiroshima-u.ac.jp/husa/applyprocedure/partnership_intro">hiroshima-u.ac.jp/husa/applyprocedure/partnership_intro</a></p>
+  <p class="foot"><span class="en">Unofficial guide made from HUSA's list of 5 Nov. English university names are translations. When in doubt, the official list and HUSA office decide.</span><span class="ja tr">11/5付HUSA一覧をもとにした非公式ガイドです。英語の大学名は翻訳です。最終的には公式一覧およびHUSA担当窓口の情報を確認してください。</span></p>
+</div></section>
+<div class="air"></div>
+
+<script>
+{
+// [region, country EN, country JA, uni EN, uni JA, elig(all|ug|sci|tbc), seats(number|null), terms[[s,e]...], flags]
+// flags: d=◆ program, t=last term tentative, o=one semester only, e=education-focused, b=country blank in source
+const R={na:["North America","北米"],eu:["Europe","欧州"],af:["Africa","アフリカ"],as:["Asia","アジア"],oc:["Oceania","オセアニア"]};
+const D=[
+["na","USA","アメリカ","University of Minnesota","ミネソタ大学","ug",5,[[9,12],[1,5]],""],
+["na","USA","アメリカ","University of Nevada, Reno","ネバダ大学リノ校","all",2,[[8,12],[1,5]],""],
+["na","Canada","カナダ","Saint Mary's University","セント・メアリーズ大学","all",1,[[9,12],[1,4]],""],
+["na","Mexico","メキシコ","Instituto Politécnico Nacional","メキシコ国立工科大学","all",null,[[8,12],[1,6]],""],
+["eu","UK","イギリス","University of Sheffield","シェフィールド大学","all",2,[[9,2],[2,6]],""],
+["eu","UK","イギリス","Cardiff University","カーディフ大学","ug",1,[[9,12],[1,6]],""],
+["eu","UK","イギリス","University of Manchester","マンチェスター大学","ug",2,[[9,1],[1,6]],""],
+["eu","Austria","オーストリア","University of Graz","グラーツ大学","all",4,[[9,1],[2,6]],"d"],
+["eu","Sweden","スウェーデン","Malmö University","マルメ大学","all",1,[[8,1],[1,6]],""],
+["eu","Sweden","スウェーデン","Linköping University","リンシューピン大学","sci",2,[[9,1],[2,6]],""],
+["eu","Serbia","セルビア","University of Belgrade","ベオグラード大学","all",1,[[10,2]],"o"],
+["eu","Germany","ドイツ","University of Tübingen","チュービンゲン大学","all",3,[[10,2],[4,7]],""],
+["eu","Germany","ドイツ","Osnabrück University","オスナブリュック大学","all",1,[[10,3],[4,9]],""],
+["eu","Germany","ドイツ","University of Hamburg","ハンブルグ大学","all",1,[[10,3],[4,9]],""],
+["eu","Germany","ドイツ","University of Münster","ミュンスター大学","all",1,[[10,2],[4,7]],""],
+["eu","Germany","ドイツ","Saarland University","ザールランド大学","all",1,[[10,3],[4,9]],""],
+["eu","Germany","ドイツ","European University Viadrina","ヴィアドリナ欧州大学","all",2,[[4,7]],""],
+["eu","Netherlands","オランダ","University of Amsterdam","アムステルダム大学","all",1,[[8,1],[1,6]],""],
+["eu","Lithuania","リトアニア","Vytautas Magnus University","ヴィータウタス・マグヌス大学","all",2,[[8,1],[2,6]],""],
+["eu","France","フランス","Jean Moulin University Lyon 3","リヨン第3大学","all",1,[[9,12],[1,6]],""],
+["eu","France","フランス","University of Toulouse – Jean Jaurès","トゥールーズ・ジャン・ジョレス大学","tbc",null,[[9,12],[1,7]],""],
+["eu","France","フランス","University of Tours","トゥール大学","all",3,[[9,12],[1,5]],""],
+["eu","Finland","フィンランド","University of Jyväskylä","ユヴァスキュラ大学","all",4,[[8,12],[1,6]],""],
+["eu","Spain","スペイン","University of the Basque Country","バスク大学","all",1,[[9,1],[1,6]],"d"],
+["eu","Spain","スペイン","Rovira i Virgili University","ロヴィラ・イ・ヴィルジリ大学","all",null,[[2,6]],""],
+["eu","Italy","イタリア","Ca' Foscari University of Venice","カ・フォスカリ大学（ベニス大学）","all",2,[[9,2],[2,7]],"dt"],
+["eu","Italy","イタリア","University of Perugia","ペルージャ大学","all",1,[[9,2],[2,7]],""],
+["eu","Poland","ポーランド","University of Warsaw","ワルシャワ大学","all",2,[[10,2],[2,7]],""],
+["af","Egypt","エジプト","Egypt-Japan University of Science and Technology","エジプト日本科学技術大学","tbc",null,[[9,1],[2,6]],""],
+["as","Türkiye","トルコ","Çanakkale Onsekiz Mart University","チャナッカレ・オンセキズ・マルト大学","all",1,[[9,1],[2,6]],""],
+["as","India","インド","IIT Madras","インド工科大学（IIT）マドラス校","tbc",null,[[1,5],[7,11]],""],
+["as","India","インド","O.P. Jindal Global University","O.P.ジンダルグローバル大学","tbc",null,[[8,11],[2,5]],""],
+["as","India","インド","BITS Pilani","BITSピラニ","tbc",null,[[8,12],[1,5]],"b"],
+["as","Indonesia","インドネシア","Darma Persada University","ダルマプルサダ大学","all",1,[[9,1],[2,7]],"t"],
+["as","Indonesia","インドネシア","Parahyangan Catholic University","パラヒャンガンカトリック大学","all",2,[[8,1],[2,6]],""],
+["as","Indonesia","インドネシア","Bandung Institute of Technology","バンドン工科大学","tbc",null,[[2,6]],""],
+["as","Thailand","タイ","Thammasat University","タマサート大学","all",2,[[8,12],[1,5]],""],
+["as","Thailand","タイ","Chulalongkorn University","チュラーロンコーン大学","all",1,[[8,12],[1,5]],""],
+["as","Korea","韓国","Pusan National University","釜山大学校","tbc",null,[[3,6]],""],
+["as","Korea","韓国","Yeungnam University","嶺南大学校","tbc",null,[[3,6]],""],
+["as","Korea","韓国","Kyungpook National University","慶北大学校","all",2,[[9,12],[3,6]],""],
+["as","Korea","韓国","Pukyong National University","釜慶大学校","all",2,[[9,12],[3,7]],""],
+["as","Korea","韓国","Hankuk University of Foreign Studies","韓国外国語大学校","tbc",null,[[1,6]],""],
+["as","Korea","韓国","Kyung Hee University","慶熙大学校","all",2,[[9,12],[3,6]],""],
+["as","China","中国","Beijing Normal University","北京師範大学","all",2,[[9,1],[2,7]],"e"],
+["as","China","中国","Beihang University","北京航空航天大学","tbc",null,[[3,7]],""],
+["as","China","中国","Dalian University of Technology","大連理工大学","tbc",null,[[3,7]],""],
+["as","China","中国","Sichuan Agricultural University","四川農業大学","tbc",null,[[2,6]],""],
+["as","China","中国","Wuhan University","武漢大学","tbc",null,[[2,5]],""],
+["as","China","中国","Xi'an Jiaotong University","西安交通大学","all",2,[[9,12],[2,6]],""],
+["as","China","中国","Jilin University","吉林大学","all",2,[[9,1],[3,7]],""],
+["as","China","中国","Nanjing University","南京大学","tbc",null,[],""],
+["as","China","中国","Chongqing University","重慶大学","tbc",null,[[2,7]],""],
+["as","Hong Kong","香港","Chinese University of Hong Kong","香港中文大学","all",4,[[9,12],[1,5]],""],
+["as","Hong Kong","香港","Education University of Hong Kong","香港教育大学","tbc",null,[[1,5]],"e"],
+["as","Hong Kong","香港","City University of Hong Kong","香港城市大学","tbc",null,[[1,5]],""],
+["as","Taiwan","台湾","National Central University","国立中央大学","all",2,[[9,12],[2,6]],""],
+["as","Taiwan","台湾","National Taiwan University","国立台湾大学","all",1,[[9,12],[2,6]],""],
+["as","Taiwan","台湾","National Chengchi University","国立政治大学","all",2,[[9,12],[2,6]],""],
+["as","Taiwan","台湾","Fu Jen Catholic University","輔仁大学","tbc",null,[[2,6]],""],
+["as","Taiwan","台湾","National Tsing Hua University","国立清華大学","tbc",null,[[2,6]],""],
+["as","Taiwan","台湾","National Sun Yat-sen University","国立中山大学","all",1,[[9,12],[2,6]],""],
+["as","Taiwan","台湾","National Cheng Kung University","国立成功大学","all",2,[[9,12],[2,7]],""],
+["as","Philippines","フィリピン","University of the Philippines Diliman","フィリピン大学ディリマン校","all",2,[[9,12],[1,6]],""],
+["as","Malaysia","マレーシア","University of Malaya","マラヤ大学","tbc",null,[[3,7]],""],
+["oc","Australia","オーストラリア","Griffith University","グリフィス大学","tbc",null,[[2,6],[11,2]],""],
+["oc","Australia","オーストラリア","Flinders University","フリンダース大学","all",2,[[2,7],[7,11]],""],
+["oc","Australia","オーストラリア","UNSW Sydney","ニューサウスウェールズ大学","all",1,[[9,12]],""],
+["oc","Australia","オーストラリア","La Trobe University","ラ・トローブ大学","tbc",null,[],""],
+["oc","New Zealand","ニュージーランド","University of Auckland","オークランド大学","all",1,[[7,11],[3,7]],""]
+].map((r,i)=>({id:i,rg:r[0],cE:r[1],cJ:r[2],uE:r[3],uJ:r[4],el:r[5],seats:r[6],terms:r[7],f:r[8]}));
+
+const ORD=[4,5,6,7,8,9,10,11,12,1,2,3];
+const MJ=m=>m+"月", ME=["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const zh=new Set(["China","Hong Kong","Taiwan"]);
+const B=(en,ja,tag="span")=>`<${tag} class="en">${en}</${tag}><${tag} class="ja tr">${ja}</${tag}>`;
+const span=(s,e)=>{const o=[];let m=s;for(let k=0;k<13;k++){o.push(m);if(m===e)break;m=m%12+1}return o};
+const EL={all:["Undergrad & grad","学部生・大学院生"],ug:["Undergrads only","学部生のみ"],sci:["Science/eng. undergrads","理系学部"],tbc:["To be confirmed","確認中"]};
+const elC={all:"p-all",ug:"p-ug",sci:"p-ug",tbc:"p-tbc"};
+const st={q:"",lv:"all",conf:false,ai:false,mo:0};
+const $=id=>document.getElementById(id);
+
+function termTxt(u){
+  if(!u.terms.length) return B("Not listed","記載なし");
+  const tent=i=>u.f.includes("t")&&i===u.terms.length-1, one=u.f.includes("o");
+  return B(u.terms.map((t,i)=>`${ME[t[0]]}–${ME[t[1]]}${tent(i)?" (tentative)":""}`).join(", ")+(one?" (one semester only)":""),
+           u.terms.map((t,i)=>`${MJ(t[0])}–${MJ(t[1])}${tent(i)?"（未定）":""}`).join("、")+(one?"（1セメスターのみ）":""));
+}
+function tl(u){
+  const c={};u.terms.forEach((t,i)=>span(t[0],t[1]).forEach(m=>{c[m]=c[m]?"tx":(i?"t2":"t1")}));
+  return `<div class="tl" aria-hidden="true">${ORD.map(m=>`<i class="${c[m]||""}"></i>`).join("")}</div>`;
+}
+function match(u){
+  if(st.q){const q=st.q.toLowerCase();if(![u.uE,u.uJ,u.cE,u.cJ,R[u.rg][0],R[u.rg][1]].some(s=>s.toLowerCase().includes(q)))return false}
+  if(st.lv==="grad"&&u.el!=="all")return false;
+  if(st.lv==="ug"&&u.el==="tbc")return false;
+  if(st.conf&&u.seats==null)return false;
+  if(st.ai&&!u.f.includes("d"))return false;
+  if(st.mo&&!u.terms.some(t=>t[0]===st.mo))return false;
+  return true;
+}
+function card(u){
+  const seat=u.seats==null?`<span class="seat tbd">${B("TBD","未定")}</span>`:`<span class="seat">${u.seats}</span>`;
+  const notes=[];
+  if(u.f.includes("d"))notes.push(B("◆ Part of the Japan–Europe AI maritime program: scholarship (if criteria met) and partial or full airfare support may be available.","◆「日・欧州の海洋経済安全保障と持続可能性を支えるAI次世代人材育成プログラム」対象。奨学金（一定水準を満たす場合）・航空運賃の一部又は全額の支援あり。","p"));
+  if(u.f.includes("d"))notes.push(`<p><a href="https://iuep.hiroshima-u.ac.jp/?p=513">${B("About the ◆ program (IUEP)","◆プログラムについて（IUEP）")}</a></p>`);
+  if(u.el==="all")notes.push(B("Grad students going for research must confirm with HUSA before applying (guidelines §12).","研究目的の大学院留学は応募前に確認が必要（募集要項12）。","p"));
+  if(u.el==="tbc")notes.push(B("Eligibility and places are still being confirmed by HUSA. Check back before applying.","対象学生・募集人数はHUSAで確認中です。応募前に最新情報を確認してください。","p"));
+  if(u.el!=="tbc"&&u.seats==null)notes.push(B("Number of places is still being confirmed.","募集人数は確認中・未定です。","p"));
+  if(zh.has(u.cE))notes.push(B("Students at about Chūken Pre-4 / HSK 2 take the language-training course.","中国語検定準4級／HSK2級程度の学生は語学研修コースを履修。","p"));
+  if(u.f.includes("b"))notes.push(B("The country cell is blank in the source PDF; listed here under India.","元のPDFでは国欄が空欄のため、ここではインドに分類しています。","p"));
+  if(!u.terms.length)notes.push(B("No semester dates in the source list.","元の一覧に学期の記載なし。","p"));
+  return `<details class="u" data-id="${u.id}"><summary>
+    <span class="nm">${B(u.uE,u.uJ)}${u.f.includes("d")?'<span class="dia" title="◆ funding possible">◆</span>':""}${u.f.includes("e")?`<span class="edu">${B("Education","教育系")}</span>`:""}</span>
+    <span class="pill ${elC[u.el]}">${B(...EL[u.el])}</span>${seat}${tl(u)}</summary>
+    <div class="body"><dl>
+      <dt>${B("Country","国・地域")}</dt><dd>${B(u.cE,u.cJ)}</dd>
+      <dt>${B("Who","対象学生")}</dt><dd>${B(...EL[u.el])}</dd>
+      <dt>${B("Places","募集人数")}</dt><dd>${u.seats??B("TBD","未定")}</dd>
+      <dt>${B("Semesters","学期区分")}</dt><dd>${termTxt(u)}</dd>
+      <dt>${B("Requirements","語学・GPA")}</dt><dd><a href="https://www.hiroshima-u.ac.jp/husa/applyprocedure/partnership_intro">${B("Factsheet on HUSA site","HUSAサイトのFactsheet")}</a></dd>
+    </dl><div class="note">${notes.join("")||B("No extra notes.","特記事項なし。","p")}</div></div></details>`;
+}
+let openSet=new Set(["na","eu","af","as","oc"]);
+function render(){
+  const vis=D.filter(match);
+  const html=Object.keys(R).map(rk=>{
+    const us=vis.filter(u=>u.rg===rk);if(!us.length)return"";
+    const seats=us.reduce((a,u)=>a+(u.seats||0),0);
+    const cs=[...new Set(us.map(u=>u.cE))];
+    return `<details class="rg" data-r="${rk}" ${openSet.has(rk)?"open":""}><summary><span class="arw">›</span><h2>${B(...R[rk])}</h2>
+      <span class="tag">${B(`${us.length} universities · ${cs.length} ${cs.length>1?"countries":"country"} · ${seats} confirmed places`,`${us.length}校・${cs.length}か国/地域・確定募集${seats}名`)}</span></summary>
+      ${cs.map(c=>{const g=us.filter(u=>u.cE===c);return `<div class="ct"><h4>${B(c,g[0].cJ)}</h4><div>${g.map(card).join("")}</div></div>`}).join("")}</details>`;
+  }).join("");
+  $("list").innerHTML=html||`<p class="empty">${B("No universities match these filters.","条件に合う大学がありません。")}</p>`;
+  $("list").querySelectorAll("details.rg").forEach(d=>d.addEventListener("toggle",()=>{d.open?openSet.add(d.dataset.r):openSet.delete(d.dataset.r)}));
+  $("count").innerHTML=B(`Showing ${vis.length} of ${D.length} universities${st.mo?` · semesters starting in ${ME[st.mo]}`:""}`,`${D.length}校中 ${vis.length}校を表示${st.mo?`・${st.mo}月開始の学期`:""}`);
+  months();
+}
+function months(){
+  const base=D.filter(u=>{const m=st.mo;st.mo=0;const r=match(u);st.mo=m;return r});
+  const cnt={};ORD.forEach(m=>cnt[m]=0);base.forEach(u=>u.terms.forEach(t=>cnt[t[0]]++));
+  const mx=Math.max(1,...Object.values(cnt));
+  $("months").innerHTML=ORD.map(m=>`<button class="mo" data-m="${m}" aria-pressed="${st.mo===m}" aria-label="${ME[m]}: ${cnt[m]}"><span class="n">${cnt[m]||""}</span><span class="bar" style="height:${cnt[m]/mx*100}%"></span><span class="m">${B(ME[m],MJ(m))}</span></button>`).join("");
+}
+function figs(){
+  const s=D.reduce((a,u)=>a+(u.seats||0),0),c=new Set(D.map(u=>u.cE)).size,g=D.filter(u=>u.el==="all").length;
+  $("figs").innerHTML=[[D.length,"partner universities","協定校"],[s,"confirmed places","確定募集人数"],[c,"countries & regions","国・地域"],[g,"open to grad students","大学院生も可"]]
+   .map(f=>`<div class="fg"><b>${f[0]}</b><span>${B(f[1],f[2])}</span></div>`).join("");
+}
+function setLang(l){document.body.className="l-"+l;document.documentElement.lang=l==="ja"?"ja":"en";document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===l));try{localStorage.setItem("husa-lang",l)}catch(e){}}
+document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>setLang(b.dataset.l)));
+$("months").addEventListener("click",e=>{const b=e.target.closest(".mo");if(!b)return;const m=+b.dataset.m;st.mo=st.mo===m?0:m;render()});
+$("q").addEventListener("input",e=>{st.q=e.target.value.trim();render()});
+$("lv").addEventListener("change",e=>{st.lv=e.target.value;render()});
+$("conf").addEventListener("change",e=>{st.conf=e.target.checked;render()});
+$("ai").addEventListener("change",e=>{st.ai=e.target.checked;render()});
+$("openall").addEventListener("click",()=>{document.querySelectorAll("#list details").forEach(d=>d.open=true)});
+$("closeall").addEventListener("click",()=>{document.querySelectorAll("#list details.u").forEach(d=>d.open=false)});
+$("reset").addEventListener("click",()=>{Object.assign(st,{q:"",lv:"all",conf:false,ai:false,mo:0});$("q").value="";$("lv").value="all";$("conf").checked=false;$("ai").checked=false;render()});
+let saved=null;try{saved=localStorage.getItem("husa-lang")}catch(e){}
+if(saved)setLang(saved);
+figs();render();
+}
+</script>
+</body>
+</html>
